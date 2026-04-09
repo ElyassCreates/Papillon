@@ -21,6 +21,12 @@ export default function Layout() {
           headerTitle: t("Tab_New_Event"),
         }}
       />
+      <Stack.Screen
+        name="homework"
+        options={{
+          headerTitle: t("Tasks_NewHomework_Title"),
+        }}
+      />
     </Stack>
   );
 }

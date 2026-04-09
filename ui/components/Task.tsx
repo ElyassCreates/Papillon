@@ -30,6 +30,7 @@ interface TaskProps {
   completed: boolean;
   hasAttachments: boolean;
   magic?: string;
+  badge?: string;
   onToggle: () => void;
   onPress: () => void;
 }
@@ -44,6 +45,7 @@ const Task: React.FC<TaskProps> = ({
   completed,
   hasAttachments,
   magic,
+  badge,
   onToggle,
   onPress
 }) => {
@@ -104,6 +106,18 @@ const Task: React.FC<TaskProps> = ({
                 <Icon size={18} fill={tintedColor}>
                   <Papicons name="link" />
                 </Icon>
+              )}
+
+              {badge && (
+                <Stack
+                  padding={[8, 3]}
+                  radius={999}
+                  backgroundColor={tintedColor + "16"}
+                >
+                  <Typography nowrap variant='body2' weight='semibold' color={tintedColor}>
+                    {badge}
+                  </Typography>
+                </Stack>
               )}
             </Stack>
             {/* Date */}

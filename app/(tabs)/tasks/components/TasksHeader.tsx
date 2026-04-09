@@ -1,4 +1,5 @@
 import { useTheme } from '@react-navigation/native';
+import { router } from 'expo-router';
 import { t } from 'i18next';
 import React, { useMemo } from 'react';
 import { Platform } from 'react-native';
@@ -6,6 +7,7 @@ import { Platform } from 'react-native';
 import { getDateRangeOfWeek, getWeekNumberFromDate } from '@/database/useHomework';
 import ChipButton from '@/ui/components/ChipButton';
 import Search from '@/ui/components/Search';
+import Stack from '@/ui/components/Stack';
 import TabHeader from '@/ui/components/TabHeader';
 import TabHeaderTitle from '@/ui/components/TabHeaderTitle';
 
@@ -63,42 +65,49 @@ const TasksHeader: React.FC<TasksHeaderProps> = ({
         />
       }
       trailing={
-        <ChipButton
-          onPressAction={({ nativeEvent }) => {
-            const actionId = nativeEvent.event;
-            if (actionId === 'only-undone') {
-              setShowUndoneOnly(prev => !prev);
-            } else if (actionId.startsWith("sort:")) {
-              setSortMethod(actionId.replace("sort:", "") as SortMethod);
-            }
-          }}
-          actions={[
-            {
-              title: t('Task_Sorting_Title'),
-              papicon: "filter",
-              subactions: sortingOptions.map((method) => ({
-                title: method.label,
-                id: "sort:" + method.value,
-                papicon: method.papicon,
-                state: (sortMethod === method.value ? 'on' : 'off'),
-                image: Platform.select({
-                  ios:
-                    method.value === 'date'
-                      ? "calendar"
-                      : method.value === 'subject'
-                        ? "character"
-                        : "checkmark.circle"
-                }),
-                imageColor: colors.text,
-              })),
-              displayInline: true
-            }
-          ]}
-          icon="filter"
-          chevron
-        >
-          {menuTitle}
-        </ChipButton>
+        <Stack direction="horizontal" gap={8}>
+          <ChipButton
+            single
+            icon="plus"
+            onPress={() => router.push("/(new)/homework")}
+          />
+          <ChipButton
+            onPressAction={({ nativeEvent }) => {
+              const actionId = nativeEvent.event;
+              if (actionId === 'only-undone') {
+                setShowUndoneOnly(prev => !prev);
+              } else if (actionId.startsWith("sort:")) {
+                setSortMethod(actionId.replace("sort:", "") as SortMethod);
+              }
+            }}
+            actions={[
+              {
+                title: t('Task_Sorting_Title'),
+                papicon: "filter",
+                subactions: sortingOptions.map((method) => ({
+                  title: method.label,
+                  id: "sort:" + method.value,
+                  papicon: method.papicon,
+                  state: (sortMethod === method.value ? 'on' : 'off'),
+                  image: Platform.select({
+                    ios:
+                      method.value === 'date'
+                        ? "calendar"
+                        : method.value === 'subject'
+                          ? "character"
+                          : "checkmark.circle"
+                  }),
+                  imageColor: colors.text,
+                })),
+                displayInline: true
+              }
+            ]}
+            icon="filter"
+            chevron
+          >
+            {menuTitle}
+          </ChipButton>
+        </Stack>
       }
       bottom={
         <Search

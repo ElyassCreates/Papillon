@@ -63,6 +63,10 @@ export async function getHomeworksFromCache(
 }
 
 export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
+  if (homeworks.length === 0) {
+    return;
+  }
+
   const db = getDatabaseInstance();
 
   const weekNumber = getWeekNumberFromDate(homeworks[0].dueDate);
@@ -82,7 +86,7 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
   }
 
   const homeworksToDelete = dbHomeworks.filter(
-    dbHomeworks => !homeworkIds.includes(dbHomeworks.homeworkId)
+    dbHomeworks => !dbHomeworks.custom && !homeworkIds.includes(dbHomeworks.homeworkId)
   );
 
   for (const homework of homeworksToDelete) {
@@ -160,6 +164,76 @@ export async function addHomeworkToDatabase(homeworks: SharedHomework[]) {
       );
     }
   }
+}
+
+export async function addCustomHomeworkToDatabase(homework: SharedHomework) {
+  const db = getDatabaseInstance();
+  const id = homework.id || generateId(
+    homework.subject +
+    homework.content +
+    homework.createdByAccount +
+    homework.dueDate.toDateString()
+  );
+
+  const existing = await db
+    .get<Homework>("homework")
+    .query(Q.where("homeworkId", id))
+    .fetch();
+
+  if (existing.length > 0) {
+    const recordToUpdate = existing[0];
+    await safeWrite(
+      db,
+      async () => {
+        await recordToUpdate.update((record: Model) => {
+          const currentHomework = record as Homework;
+          Object.assign(currentHomework, {
+            subject: homework.subject,
+            content: homework.content,
+            dueDate: homework.dueDate.getTime(),
+            isDone: homework.isDone,
+            returnFormat: homework.returnFormat ?? 0,
+            attachments: JSON.stringify(homework.attachments),
+            evaluation: homework.evaluation,
+            custom: true,
+            createdByAccount: homework.createdByAccount,
+            kidName: homework.kidName,
+          });
+        });
+      },
+      10000,
+      "updateCustomHomeworkToDatabase"
+    );
+
+    return id;
+  }
+
+  await safeWrite(
+    db,
+    async () => {
+      await db.get("homework").create((record: Model) => {
+        const currentHomework = record as Homework;
+        Object.assign(currentHomework, {
+          homeworkId: id,
+          subject: homework.subject,
+          content: homework.content,
+          dueDate: homework.dueDate.getTime(),
+          isDone: homework.isDone,
+          returnFormat: homework.returnFormat ?? 0,
+          attachments: JSON.stringify(homework.attachments),
+          evaluation: homework.evaluation,
+          custom: true,
+          createdByAccount: homework.createdByAccount,
+          kidName: homework.kidName,
+          fromCache: true,
+        });
+      });
+    },
+    10000,
+    "addCustomHomeworkToDatabase"
+  );
+
+  return id;
 }
 
 export async function updateHomeworkIsDone(

@@ -40,8 +40,10 @@ const Task = () => {
   const [isDone, setIsDone] = useState(task.isDone);
 
   const setAsDone = async (done: boolean) => {
-    const manager = getManager();
-    await manager.setHomeworkCompletion(task, done);
+    if (!task.custom) {
+      const manager = getManager();
+      await manager.setHomeworkCompletion(task, done);
+    }
 
     const id = generateId(
       task.subject +
@@ -85,6 +87,7 @@ const Task = () => {
             subject={subjectInfo.name}
             subjectVariant="header"
             color={Platform.OS === 'ios' ? subjectInfo.color : colors.primary}
+            overhead={task.custom ? t("Tasks_Custom_Badge") : undefined}
             date={new Date(task.dueDate)}
             style={{
               marginVertical: 24,

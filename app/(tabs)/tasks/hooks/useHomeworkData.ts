@@ -6,6 +6,7 @@ import { useHomeworkForWeek, updateHomeworkIsDone } from "@/database/useHomework
 import { generateId } from "@/utils/generateId";
 import { error } from '@/utils/logger/logger';
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
+import { useFocusEffect } from '@react-navigation/native';
 
 export const useHomeworkData = (selectedWeek: number, alert: any) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -16,10 +17,14 @@ export const useHomeworkData = (selectedWeek: number, alert: any) => {
   const account = store.accounts.find(acc => acc.id === store.lastUsedAccount);
   type Service = { id: string };
   const services = useMemo(() => account?.services?.map((s: Service) => s.id) ?? [], [account]);
+  const visibleHomeworkOwners = useMemo(
+    () => [...services, account?.id].filter(Boolean) as string[],
+    [services, account?.id]
+  );
   const manager = getManager();
 
   const homeworksFromCache = useHomeworkForWeek(selectedWeek, refreshTrigger)
-    .filter(h => services.includes(h.createdByAccount));
+    .filter(h => visibleHomeworkOwners.includes(h.createdByAccount));
 
   const fetchHomeworks = useCallback(
     async (managerToUse = manager) => {
@@ -51,6 +56,12 @@ export const useHomeworkData = (selectedWeek: number, alert: any) => {
     return () => unsubscribe();
   }, [selectedWeek, fetchHomeworks]);
 
+  useFocusEffect(
+    useCallback(() => {
+      setRefreshTrigger(prev => prev + 1);
+    }, [])
+  );
+
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     await fetchHomeworks();
@@ -67,8 +78,10 @@ export const useHomeworkData = (selectedWeek: number, alert: any) => {
       );
 
       try {
-        const manager = getManager();
-        await manager.setHomeworkCompletion(item, done)
+        if (!item.custom) {
+          const manager = getManager();
+          await manager.setHomeworkCompletion(item, done)
+        }
 
         updateHomeworkIsDone(id, done);
         
@@ -85,6 +98,17 @@ export const useHomeworkData = (selectedWeek: number, alert: any) => {
         }
       }
       catch (err) {
+        if (item.custom) {
+          alert.showAlert({
+            title: "Une erreur est survenue",
+            message: "Ce devoir personnalisé n'a pas été mis à jour",
+            description: "Nous n'avons pas réussi à enregistrer localement l'état du devoir.",
+            color: "#D60046",
+            icon: "AlertTriangle",
+            technical: String(err)
+          });
+        }
+        else {
         alert.showAlert({
             title: "Une erreur est survenue",
             message: "Ce devoir n'a pas été mis à jour",
@@ -94,6 +118,7 @@ export const useHomeworkData = (selectedWeek: number, alert: any) => {
             icon: "AlertTriangle",
             technical: String(err)
           });
+        }
 
         updateHomeworkIsDone(id, !done);
         setRefreshTrigger(prev => prev + 1);

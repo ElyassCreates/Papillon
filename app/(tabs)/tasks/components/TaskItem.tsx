@@ -10,6 +10,7 @@ import { getSubjectEmoji } from "@/utils/subjects/emoji";
 import { getSubjectColor } from "@/utils/subjects/colors";
 import { useMagicPrediction } from '../hooks/useMagicPrediction';
 import { useNavigation } from 'expo-router';
+import { t } from 'i18next';
 
 interface TaskItemProps {
   item: Homework;
@@ -44,6 +45,7 @@ const TaskItem = memo(
           completed={item.isDone}
           hasAttachments={item.attachments.length > 0}
           magic={magic}
+          badge={item.custom ? t("Tasks_Custom_Badge") : undefined}
           onToggle={() => setAsDone(item, !item.isDone)}
           onPress={() =>
             // @ts-ignore Modal types
